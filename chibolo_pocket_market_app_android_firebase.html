@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chibolo Pocket Market | BUAP Android Web App</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        academic: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        },
+                        chibolo: {
+                            amber: '#f59e0b',
+                            yellow: '#fbbf24',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Hide scrollbars for horizontal Android chip bars while keeping touch scroll */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes slideUpSheet {
+            from { transform: translateY(100%); opacity: 0.6; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .sheet-animate {
+            animation: slideUpSheet 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-800 antialiased selection:bg-amber-200 selection:text-academic-900">
+
+    <!-- Toast Notification Container (Mobile floating pill) -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[70] flex flex-col items-center gap-2 w-[92%] max-w-[400px] pointer-events-none"></div>
+
+    <!-- =====================================================================
+         ANDROID MOBILE-FIRST APP SHELL (Centered on Desktop, Full on Mobile)
+         ===================================================================== -->
+    <div id="appShell" class="mx-auto w-full max-w-[440px] min-h-screen bg-slate-50 shadow-2xl sm:border-x sm:border-slate-700/60 flex flex-col relative pb-24">
+
+        <!-- Sticky Top App Bar (Android Material Style) -->
+        <header class="sticky top-0 z-30 bg-gradient-to-r from-academic-900 via-academic-800 to-academic-700 text-white px-4 pt-3.5 pb-3.5 shadow-md">
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <!-- App Brand -->
+                <button onclick="resetFilters()" class="flex items-center gap-2.5 text-left focus:outline-none cursor-pointer">
+                    <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shadow-inner">
+                        <i data-lucide="backpack" class="w-5 h-5 text-amber-300"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-display font-extrabold text-base tracking-tight leading-none">
+                                Chibolo<span class="text-amber-300">Pocket</span>
+                            </span>
+                            <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 tracking-wider">BUAP</span>
+                        </div>
+                        <span class="text-[11px] text-blue-200 block leading-tight mt-0.5">Market Escolar CU & Facultades</span>
+                    </div>
+                </button>
+
+                <!-- BUAP Student Account Pill -->
+                <button onclick="openAuthSheet()" id="headerAccountBtn" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 border border-white/20 px-2.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer">
+                    <span id="headerStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span id="headerAccountLabel" class="max-w-[105px] truncate">Cuenta BUAP</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-blue-200"></i>
+                </button>
+            </div>
+
+            <!-- Mobile Search Input -->
+            <div class="relative flex items-center bg-white rounded-2xl shadow-sm overflow-hidden">
+                <div class="pl-3.5 text-slate-400">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                </div>
+                <input
+                    type="text"
+                    id="searchInput"
+                    oninput="applyFilters()"
+                    placeholder="Buscar calculadoras, libros, asesorías..."
+                    class="w-full px-2.5 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none"
+                >
+                <button id="clearSearchBtn" onclick="clearSearch()" class="hidden pr-3 text-slate-400 hover:text-slate-600 cursor-pointer">
+                    <i data-lucide="x-circle" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Verification Reminder Banner (Shown dynamically when logged in but emailVerified === false) -->
+        <div id="unverifiedBanner" class="hidden bg-amber-100 border-b border-amber-300 px-4 py-2.5 text-xs text-amber-950">
+            <div class="flex items-start gap-2">
+                <i data-lucide="mail-warning" class="w-4 h-4 text-amber-700 shrink-0 mt-0.5"></i>
+                <div class="flex-1">
+                    <p class="font-bold">Verifica tu correo BUAP</p>
+                    <p class="text-[11px] text-amber-900 leading-snug mt-0.5">Revisa tu bandeja de Outlook institucional (<span id="unverifiedEmailText" class="font-semibold"></span>).</p>
+                    <div class="flex items-center gap-3 mt-1.5">
+                        <button onclick="recheckEmailVerification()" class="font-bold underline text-academic-800 cursor-pointer">Ya lo verifiqué</button>
+                        <button onclick="resendVerificationEmail()" class="font-semibold underline text-amber-900 cursor-pointer">Reenviar correo</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =================================================================
+             TAB VIEW 1: EXPLORAR (Main Catalog View)
+             ================================================================= -->
+        <div id="view-explore" class="flex-1 flex flex-col">
+            
+            <!-- Horizontal Scrollable Category Chips (Android Material Chips) -->
+            <div class="bg-white border-b border-slate-200/80 px-3 py-2.5 sticky top-[106px] z-20">
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                    <button onclick="selectCategoryChip('all')" data-chip="all" class="cat-chip shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-academic-600 text-white shadow-sm transition-all cursor-pointer">
+                        <span>Todos</span>
+                    </button>
+                    <button onclick="selectCategoryChip('Libros')" data-chip="Libros" class="cat-chip shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all cursor-pointer">
+                        <i data-lucide="book-open" class="w-3.5 h-3.5 text-academic-600"></i>
+                        <span>Libros</span>
+                    </button>
+                    <button onclick="selectCategoryChip('Asesorías')" data-chip="Asesorías" class="cat-chip shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all cursor-pointer">
+                        <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-amber-600"></i>
+                        <span>Asesorías</span>
+                    </button>
+                    <button onclick="selectCategoryChip('Materiales')" data-chip="Materiales" class="cat-chip shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all cursor-pointer">
+                        <i data-lucide="compass" class="w-3.5 h-3.5 text-emerald-600"></i>
+                        <span>Materiales</span>
+                    </button>
+                    <button onclick="selectCategoryChip('Tecnología')" data-chip="Tecnología" class="cat-chip shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all cursor-pointer">
+                        <i data-lucide="calculator" class="w-3.5 h-3.5 text-indigo-600"></i>
+                        <span>Tecnología</span>
+                    </button>
+                    <button onclick="selectCategoryChip('Impresiones')" data-chip="Impresiones" class="cat-chip shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all cursor-pointer">
+                        <i data-lucide="printer" class="w-3.5 h-3.5 text-rose-600"></i>
+                        <span>Impresiones</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Type Segmented Filter & Sort Row -->
+            <div class="px-4 pt-3.5 pb-2 flex items-center justify-between gap-2">
+                <div class="inline-flex p-0.5 rounded-xl bg-slate-200/80 text-xs font-semibold">
+                    <button onclick="setTypeFilter('all')" id="seg-all" class="seg-btn px-2.5 py-1 rounded-lg bg-white text-academic-800 shadow-sm cursor-pointer">Todos</button>
+                    <button onclick="setTypeFilter('Producto')" id="seg-Producto" class="seg-btn px-2.5 py-1 rounded-lg text-slate-600 cursor-pointer">Bienes</button>
+                    <button onclick="setTypeFilter('Servicio')" id="seg-Servicio" class="seg-btn px-2.5 py-1 rounded-lg text-slate-600 cursor-pointer">Servicios</button>
+                </div>
+
+                <select id="sortSelect" onchange="applyFilters()" class="bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold rounded-xl px-2.5 py-1.5 focus:outline-none cursor-pointer">
+                    <option value="recent">Más recientes</option>
+                    <option value="price-asc">$ Menor a mayor</option>
+                    <option value="price-desc">$ Mayor a menor</option>
+                    <option value="rating">★ Mejor rating</option>
+                </select>
+            </div>
+
+            <!-- Feed Status Counter + Cloud Sync Badge -->
+            <div class="px-4 pb-2 flex items-center justify-between text-[11px] text-slate-500">
+                <span id="resultsCount">Mostrando 0 anuncios</span>
+                <span id="firestoreSyncBadge" class="inline-flex items-center gap-1 font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Nube BUAP Activa
+                </span>
+            </div>
+
+            <!-- Mobile Listings Feed (2-column compact Android cards) -->
+            <div id="listingsGrid" class="px-3.5 pt-1 pb-6 grid grid-cols-2 gap-3">
+                <!-- Cards rendered dynamically -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden mx-4 my-6 text-center py-10 px-4 bg-white rounded-3xl border border-dashed border-slate-300">
+                <div class="w-12 h-12 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="search-x" class="w-6 h-6"></i>
+                </div>
+                <h3 class="font-display font-bold text-base text-slate-800 mb-1">Sin resultados en el campus</h3>
+                <p class="text-slate-500 text-xs mb-4">Prueba otra categoría o publica lo que necesitas.</p>
+                <button onclick="resetFilters()" class="bg-academic-600 text-white font-semibold text-xs px-4 py-2 rounded-xl cursor-pointer">
+                    Ver todo el catálogo
+                </button>
+            </div>
+        </div>
+
+        <!-- =================================================================
+             TAB VIEW 2: SEGURIDAD & REGLAS FIRESTORE
+             ================================================================= -->
+        <div id="view-security" class="hidden flex-1 px-4 py-5 space-y-4">
+            <div class="bg-gradient-to-br from-academic-900 to-academic-700 text-white rounded-3xl p-5 shadow-md">
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="w-10 h-10 rounded-2xl bg-amber-400/20 text-amber-300 flex items-center justify-center">
+                        <i data-lucide="shield-check" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-display font-extrabold text-lg leading-tight">Seguridad Campus BUAP</h2>
+                        <p class="text-xs text-blue-200">Entregas seguras y protección de cuenta</p>
+                    </div>
+                </div>
+                <p class="text-xs text-blue-100 leading-relaxed">
+                    Chibolo Pocket Market valida correos institucionales <strong>@alm.buap.mx</strong> y <strong>@correo.buap.mx</strong> para mantener una comunidad confiable entre lobos.
+                </p>
+            </div>
+
+            <!-- Campus Meetup Rules -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+                <h3 class="font-display font-bold text-sm text-slate-900 flex items-center gap-2">
+                    <i data-lucide="map-pin" class="w-4 h-4 text-amber-500"></i>
+                    Puntos Seguros de Entrega
+                </h3>
+                <div class="space-y-2.5 text-xs text-slate-600">
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <strong class="text-slate-800 block mb-0.5">1. Zonas concurridas de CU / Facultades</strong>
+                        Acuerda entregas frente a Biblioteca Central, explanadas de facultad o cafeterías en horario de clases.
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <strong class="text-slate-800 block mb-0.5">2. Revisa antes de pagar</strong>
+                        Enciende calculadoras, revisa ediciones de libros y confirma el alcance de asesorías antes de transferir.
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <strong class="text-slate-800 block mb-0.5">3. Contraseña exclusiva</strong>
+                        Usa una clave distinta a la de tu cuenta Autoservicios BUAP.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Copyable Firestore Rules Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <div>
+                        <h3 class="font-display font-bold text-sm text-slate-900">Reglas de Firestore (BUAP)</h3>
+                        <p class="text-[11px] text-slate-500">Restringe escritura a correos @alm.buap.mx / @correo.buap.mx</p>
+                    </div>
+                    <button onclick="copyFirestoreRules()" class="inline-flex items-center gap-1.5 bg-academic-50 hover:bg-academic-100 text-academic-700 font-bold text-xs px-3 py-1.5 rounded-xl border border-academic-200 transition-colors cursor-pointer">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Copiar</span>
+                    </button>
+                </div>
+                <pre id="firestoreRulesCode" class="bg-slate-900 text-emerald-300 text-[10px] leading-relaxed p-3 rounded-xl overflow-x-auto font-mono">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isBuapUser() {
+      return request.auth != null
+        && request.auth.token.email.matches('.*@(alm|correo)\\.buap\\.mx$');
+    }
+
+    match /artifacts/{appId}/public/data/usuarios/{userId} {
+      allow read: if request.auth != null;
+      allow write: if isBuapUser() && request.auth.uid == userId;
+    }
+
+    match /artifacts/{appId}/public/data/anuncios/{anuncioId} {
+      allow read: if true;
+      allow create: if isBuapUser()
+        && request.resource.data.sellerUid == request.auth.uid;
+      allow update, delete: if isBuapUser()
+        && resource.data.sellerUid == request.auth.uid;
+
+      match /mensajes/{msgId} {
+        allow read: if request.auth != null;
+        allow create: if isBuapUser()
+          && request.resource.data.senderUid == request.auth.uid;
+      }
+    }
+  }
+}</pre>
+            </div>
+        </div>
+
+        <!-- =================================================================
+             ANDROID BOTTOM NAVIGATION BAR (Explorar, Publicar FAB, Seguridad, Cuenta)
+             ================================================================= -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-1.5 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+            <div class="grid grid-cols-4 items-center">
+                <!-- Tab: Explorar -->
+                <button onclick="switchMainTab('explore')" id="nav-explore" class="nav-tab flex flex-col items-center justify-center py-1.5 text-academic-700 font-bold cursor-pointer">
+                    <i data-lucide="compass" class="w-5 h-5 mb-0.5"></i>
+                    <span class="text-[10px]">Explorar</span>
+                </button>
+
+                <!-- Center-Left Action: Publicar FAB -->
+                <button onclick="openPublishSheet()" class="flex flex-col items-center justify-center -mt-5 cursor-pointer group">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 shadow-lg shadow-amber-500/35 flex items-center justify-center border-2 border-white group-active:scale-95 transition-transform">
+                        <i data-lucide="plus" class="w-6 h-6 stroke-[2.75]"></i>
+                    </div>
+                    <span class="text-[10px] font-bold text-slate-700 mt-1">Publicar</span>
+                </button>
+
+                <!-- Tab: Seguridad -->
+                <button onclick="switchMainTab('security')" id="nav-security" class="nav-tab flex flex-col items-center justify-center py-1.5 text-slate-500 hover:text-slate-800 font-medium cursor-pointer">
+                    <i data-lucide="shield-check" class="w-5 h-5 mb-0.5"></i>
+                    <span class="text-[10px]">Seguridad</span>
+                </button>
+
+                <!-- Sheet Trigger: Cuenta -->
+                <button onclick="openAuthSheet()" id="nav-account" class="nav-tab flex flex-col items-center justify-center py-1.5 text-slate-500 hover:text-slate-800 font-medium cursor-pointer">
+                    <i data-lucide="user-circle-2" class="w-5 h-5 mb-0.5"></i>
+                    <span class="text-[10px]">Cuenta</span>
+                </button>
+            </div>
+        </nav>
+
+    </div>
+
+    <!-- =====================================================================
+         BOTTOM SHEET 1: CUENTA BUAP (LOGIN / REGISTRO / PERFIL FIREBASE AUTH)
+         ===================================================================== -->
+    <div id="authSheet" class="fixed inset-0 z-50 hidden items-end justify-center bg-slate-950/65 backdrop-blur-xs">
+        <div class="bg-white w-full max-w-[440px] rounded-t-3xl shadow-2xl border-t border-slate-200 max-h-[90vh] overflow-y-auto sheet-animate">
+            <!-- Android Drag Handle -->
+            <div class="pt-3 pb-1 flex justify-center">
+                <div class="w-10 h-1.5 rounded-full bg-slate-300"></div>
+            </div>
+
+            <div class="px-5 pb-6 pt-2">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-academic-100 text-academic-700 flex items-center justify-center">
+                            <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-display font-extrabold text-base text-slate-900">Cuenta Estudiantil BUAP</h2>
+                            <p class="text-[11px] text-slate-500">Acceso exclusivo @alm.buap.mx y @correo.buap.mx</p>
+                        </div>
+                    </div>
+                    <button onclick="closeAuthSheet()" class="p-2 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Logged-in Profile Card -->
+                <div id="loggedInProfileCard" class="hidden space-y-4">
+                    <div class="p-4 rounded-2xl bg-gradient-to-br from-academic-50 to-blue-50 border border-academic-200">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div id="profileAvatar" class="w-12 h-12 rounded-2xl bg-academic-700 text-white font-display font-extrabold text-base flex items-center justify-center shrink-0">
+                                LB
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <h3 id="profileName" class="font-bold text-sm text-slate-900 truncate">Lobo BUAP</h3>
+                                <p id="profileGrade" class="text-xs text-slate-600 truncate">Facultad / Semestre</p>
+                                <p id="profileEmail" class="text-[11px] text-academic-700 font-medium truncate">matricula@alm.buap.mx</p>
+                            </div>
+                        </div>
+
+                        <!-- Email Verification Status Pill -->
+                        <div id="profileVerificationBox" class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                            <span id="profileVerificationStatus" class="font-semibold text-amber-700 flex items-center gap-1.5">
+                                <i data-lucide="clock" class="w-4 h-4"></i> Pendiente de verificar
+                            </span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="recheckEmailVerification()" class="text-[11px] font-bold text-academic-700 underline cursor-pointer">Comprobar</button>
+                                <button type="button" onclick="resendVerificationEmail()" class="text-[11px] font-semibold text-slate-600 underline cursor-pointer">Reenviar</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="handleLogout()" class="w-full py-3 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span>Cerrar sesión</span>
+                    </button>
+                </div>
+
+                <!-- Auth Forms Container (Shown when logged out) -->
+                <div id="authFormsContainer" class="space-y-4">
+                    <!-- Segmented Tabs -->
+                    <div class="grid grid-cols-2 p-1 rounded-2xl bg-slate-100 border border-slate-200/70">
+                        <button type="button" id="tabLoginBtn" onclick="switchAuthTab('login')" class="py-2 rounded-xl text-xs font-bold bg-white text-academic-800 shadow-sm cursor-pointer">
+                            Iniciar Sesión
+                        </button>
+                        <button type="button" id="tabRegisterBtn" onclick="switchAuthTab('register')" class="py-2 rounded-xl text-xs font-bold text-slate-600 cursor-pointer">
+                            Crear Cuenta BUAP
+                        </button>
+                    </div>
+
+                    <!-- Error / Info Inline Alert -->
+                    <div id="authFeedbackBox" class="hidden p-3 rounded-2xl text-xs font-medium leading-snug"></div>
+
+                    <!-- Login Form -->
+                    <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="space-y-3">
+                        <div>
+                            <label for="loginEmail" class="block text-xs font-semibold text-slate-700 mb-1">Correo institucional BUAP</label>
+                            <input type="email" id="loginEmail" required placeholder="lp202312345@alm.buap.mx" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-academic-500">
+                        </div>
+                        <div>
+                            <label for="loginPassword" class="block text-xs font-semibold text-slate-700 mb-1">Contraseña</label>
+                            <input type="password" id="loginPassword" required minlength="6" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-academic-500">
+                        </div>
+                        <button type="submit" id="loginSubmitBtn" class="w-full py-3 rounded-2xl bg-academic-600 hover:bg-academic-700 text-white font-bold text-sm shadow-md shadow-academic-600/20 transition-all cursor-pointer">
+                            Entrar a Chibolo Pocket
+                        </button>
+                    </form>
+
+                    <!-- Register Form -->
+                    <form id="registerForm" onsubmit="handleRegisterSubmit(event)" class="hidden space-y-3">
+                        <div>
+                            <label for="regName" class="block text-xs font-semibold text-slate-700 mb-1">Nombre completo *</label>
+                            <input type="text" id="regName" required placeholder="Ej. Mariana López García" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-academic-500">
+                        </div>
+                        <div>
+                            <label for="regEmail" class="block text-xs font-semibold text-slate-700 mb-1">Correo institucional BUAP *</label>
+                            <input type="email" id="regEmail" required placeholder="lp202312345@alm.buap.mx" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-academic-500">
+                            <p class="text-[11px] text-slate-500 mt-1">Válido con <strong>@alm.buap.mx</strong> o <strong>@correo.buap.mx</strong></p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label for="regPassword" class="block text-xs font-semibold text-slate-700 mb-1">Nueva contraseña *</label>
+                                <input type="password" id="regPassword" required minlength="6" placeholder="Mín. 6 caracteres" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-academic-500">
+                            </div>
+                            <div>
+                                <label for="regGrade" class="block text-xs font-semibold text-slate-700 mb-1">Facultad / Semestre *</label>
+                                <input type="text" id="regGrade" required placeholder="Ej. FCC • 4° Sem" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-academic-500">
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded-xl p-2.5">
+                            Crea una contraseña nueva para Chibolo Pocket (no uses tu clave de Autoservicios BUAP).
+                        </p>
+                        <button type="submit" id="registerSubmitBtn" class="w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-sm shadow-md shadow-amber-400/25 transition-all cursor-pointer">
+                            Registrarme y enviar verificación
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         BOTTOM SHEET 2: PUBLICAR ANUNCIO (Cloud Firestore)
+         ===================================================================== -->
+    <div id="publishSheet" class="fixed inset-0 z-50 hidden items-end justify-center bg-slate-950/65 backdrop-blur-xs">
+        <div class="bg-white w-full max-w-[440px] rounded-t-3xl shadow-2xl border-t border-slate-200 max-h-[92vh] overflow-y-auto sheet-animate">
+            <div class="pt-3 pb-1 flex justify-center">
+                <div class="w-10 h-1.5 rounded-full bg-slate-300"></div>
+            </div>
+
+            <form id="publishForm" onsubmit="handlePublishSubmit(event)" class="px-5 pb-6 pt-2 space-y-3.5">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="font-display font-extrabold text-base text-slate-900">Publicar en Chibolo Pocket</h2>
+                        <p class="text-[11px] text-slate-500">Se guarda en tiempo real para toda la comunidad</p>
+                    </div>
+                    <button type="button" onclick="closePublishSheet()" class="p-2 rounded-full bg-slate-100 text-slate-600 cursor-pointer">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Verification / Guest Notice inside Publish Sheet -->
+                <div id="publishAuthNotice" class="hidden p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950"></div>
+
+                <!-- Tipo: Producto vs Servicio -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="itemType" value="Producto" checked onchange="toggleConditionField()" class="peer sr-only">
+                        <div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-academic-600 peer-checked:bg-academic-50 flex items-center justify-center gap-1.5 font-bold text-xs text-slate-700 peer-checked:text-academic-800">
+                            <i data-lucide="package" class="w-4 h-4"></i>
+                            <span>Producto</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="itemType" value="Servicio" onchange="toggleConditionField()" class="peer sr-only">
+                        <div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-amber-500 peer-checked:bg-amber-50 flex items-center justify-center gap-1.5 font-bold text-xs text-slate-700 peer-checked:text-amber-900">
+                            <i data-lucide="hand-helping" class="w-4 h-4"></i>
+                            <span>Servicio</span>
+                        </div>
+                    </label>
+                </div>
+
+                <div>
+                    <label for="pubTitle" class="block text-xs font-semibold text-slate-700 mb-1">Título del anuncio *</label>
+                    <input type="text" id="pubTitle" required placeholder="Ej. Calculadora Casio fx-991EX o Asesoría Cálculo" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-academic-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="pubCategory" class="block text-xs font-semibold text-slate-700 mb-1">Categoría *</label>
+                        <select id="pubCategory" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-academic-500">
+                            <option value="Libros">Libros</option>
+                            <option value="Asesorías">Asesorías</option>
+                            <option value="Materiales">Materiales</option>
+                            <option value="Tecnología">Tecnología</option>
+                            <option value="Impresiones">Impresiones</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="pubPrice" class="block text-xs font-semibold text-slate-700 mb-1">Precio ($ MXN) *</label>
+                        <input type="number" id="pubPrice" required min="1" step="1" placeholder="120" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-academic-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="pubCondition" id="pubConditionLabel" class="block text-xs font-semibold text-slate-700 mb-1">Estado del artículo *</label>
+                    <select id="pubCondition" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-academic-500">
+                        <option value="Como nuevo">Como nuevo</option>
+                        <option value="Buen estado">Buen estado</option>
+                        <option value="Nuevo cerrado">Nuevo cerrado</option>
+                        <option value="Con detalles de uso">Con detalles de uso</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="pubDescription" class="block text-xs font-semibold text-slate-700 mb-1">Descripción y punto de entrega BUAP *</label>
+                    <textarea id="pubDescription" rows="2" required placeholder="Ej. Entrego en Biblioteca Central CU o Facultad de Ingeniería..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-academic-500"></textarea>
+                </div>
+
+                <button type="submit" id="publishSubmitBtn" class="w-full py-3 rounded-2xl bg-academic-600 hover:bg-academic-700 text-white font-bold text-sm shadow-md shadow-academic-600/20 flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    <span>Publicar en la nube</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         BOTTOM SHEET 3: DETALLE DEL ANUNCIO & CHAT EN TIEMPO REAL
+         ===================================================================== -->
+    <div id="detailSheet" class="fixed inset-0 z-50 hidden items-end justify-center bg-slate-950/65 backdrop-blur-xs">
+        <div class="bg-white w-full max-w-[440px] rounded-t-3xl shadow-2xl border-t border-slate-200 max-h-[92vh] overflow-y-auto sheet-animate">
+            <!-- Top Visual Banner -->
+            <div id="detailBanner" class="relative h-36 bg-gradient-to-br from-academic-100 to-blue-50 flex items-center justify-center p-4">
+                <div class="w-10 h-1.5 rounded-full bg-slate-400/50 absolute top-2.5 left-1/2 -translate-x-1/2"></div>
+                <button onclick="closeDetailSheet()" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/90 text-slate-700 flex items-center justify-center shadow-sm cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+                <div id="detailIconWrapper" class="w-16 h-16 rounded-2xl bg-white shadow-md flex items-center justify-center text-academic-600"></div>
+                <span id="detailTypeBadge" class="absolute bottom-3 left-4 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide shadow-xs"></span>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <span id="detailCategory" class="text-[11px] font-bold uppercase tracking-wider text-academic-600 block">Categoría</span>
+                        <h2 id="detailTitle" class="font-display font-extrabold text-lg text-slate-900 leading-snug mt-0.5">Título</h2>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span id="detailPrice" class="font-display font-extrabold text-2xl text-academic-700 block leading-none">$0</span>
+                        <span id="detailCondition" class="inline-block mt-1 px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">Estado</span>
+                    </div>
+                </div>
+
+                <p id="detailDescription" class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-2xl border border-slate-100"></p>
+
+                <!-- Student Seller Info -->
+                <div class="flex items-center justify-between p-3 rounded-2xl border border-slate-200 bg-white">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div id="detailSellerAvatar" class="w-10 h-10 rounded-full bg-academic-600 text-white font-display font-bold text-sm flex items-center justify-center shrink-0">LB</div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1">
+                                <h4 id="detailSellerName" class="font-bold text-slate-900 text-xs truncate">Vendedor</h4>
+                                <i data-lucide="badge-check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                            </div>
+                            <p id="detailSellerGrade" class="text-[11px] text-slate-500 truncate">Facultad</p>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <div class="flex items-center justify-end gap-1 text-amber-500 font-bold text-xs">
+                            <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-400"></i>
+                            <span id="detailSellerRating">5.0</span>
+                        </div>
+                        <span id="detailSellerSales" class="text-[10px] text-slate-400">Tratos BUAP</span>
+                    </div>
+                </div>
+
+                <!-- Real-Time Firestore Chat / Messages Section -->
+                <div class="border-t border-slate-200 pt-3.5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Mensajes del anuncio</span>
+                        <span id="chatModeBadge" class="text-[10px] font-semibold text-academic-700 bg-academic-50 px-2 py-0.5 rounded-full">Chat en vivo</span>
+                    </div>
+
+                    <!-- Messages Thread -->
+                    <div id="chatMessagesList" class="max-h-40 overflow-y-auto space-y-2 p-3 rounded-2xl bg-slate-50 border border-slate-200/80 mb-2.5 text-xs">
+                        <p class="text-slate-400 text-center py-2">Aún no hay mensajes. ¡Inicia la conversación!</p>
+                    </div>
+
+                    <!-- Quick Chips -->
+                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar mb-2">
+                        <button type="button" onclick="fillQuickMessage('¡Hola! ¿Sigue disponible?')" class="shrink-0 text-[11px] bg-slate-100 hover:bg-academic-50 text-slate-600 px-2.5 py-1 rounded-lg cursor-pointer">¿Sigue disponible?</button>
+                        <button type="button" onclick="fillQuickMessage('¿Nos vemos en Biblioteca Central CU?')" class="shrink-0 text-[11px] bg-slate-100 hover:bg-academic-50 text-slate-600 px-2.5 py-1 rounded-lg cursor-pointer">¿En Biblioteca CU?</button>
+                    </div>
+
+                    <form onsubmit="handleSendMessage(event)" class="flex gap-2">
+                        <input type="text" id="messageInput" required placeholder="Escribe un mensaje al compa..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-academic-500">
+                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs flex items-center gap-1.5 shrink-0 cursor-pointer">
+                            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                            <span>Enviar</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         FIREBASE AUTH + CLOUD FIRESTORE & MOBILE UI LOGIC
+         ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth,
+            createUserWithEmailAndPassword,
+            signInWithEmailAndPassword,
+            sendEmailVerification,
+            signOut,
+            onAuthStateChanged,
+            signInAnonymously,
+            signInWithCustomToken
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            setDoc,
+            getDoc,
+            addDoc,
+            collection,
+            onSnapshot,
+            serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 1. Firebase Initialization (Uses environment config if provided, or placeholder config)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'chibolo-pocket-buap';
+        const defaultFirebaseConfig = {
+            apiKey: "TU_API_KEY",
+            authDomain: "TU_PROYECTO.firebaseapp.com",
+            projectId: "TU_PROYECTO",
+            storageBucket: "TU_PROYECTO.appspot.com",
+            messagingSenderId: "TU_SENDER_ID",
+            appId: "TU_APP_ID"
+        };
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : defaultFirebaseConfig;
+
+        const isPlaceholderConfig = firebaseConfig.apiKey === "TU_API_KEY";
+        let app = null;
+        let auth = null;
+        let db = null;
+
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        } catch (err) {
+            console.warn("Firebase inicializado en modo vista previa:", err);
+        }
+
+        // Strict Firestore Public Collection Paths
+        const getUsersCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'usuarios');
+        const getListingsCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'anuncios');
+        const getMessagesCol = (listingId) => collection(db, 'artifacts', appId, 'public', 'data', 'anuncios', String(listingId), 'mensajes');
+
+        // Default Sample BUAP Listings (Always shown alongside Firestore listings so catalog looks rich)
+        const sampleListings = [
+            {
+                id: "sample-1",
+                isSample: true,
+                title: "Calculadora Casio fx-991EX ClassWiz",
+                category: "Tecnología",
+                type: "Producto",
+                price: 380,
+                condition: "Como nuevo",
+                description: "Usada dos semestres en FCFM. Incluye tapa original y pila al 100%. Entrego en Biblioteca Central CU.",
+                sellerUid: "sample-u1",
+                sellerName: "Carlos Mendoza",
+                sellerGrade: "5° Sem • Ing. Industrial",
+                rating: 4.9,
+                deals: 14,
+                icon: "calculator",
+                colorScheme: "blue",
+                createdAtMs: 1700000008000
+            },
+            {
+                id: "sample-2",
+                isSample: true,
+                title: "Guía Cálculo Diferencial Resuelta",
+                category: "Libros",
+                type: "Producto",
+                price: 95,
+                condition: "Engargolado impecable",
+                description: "120 ejercicios resueltos paso a paso de límites y derivadas para departamentales BUAP.",
+                sellerUid: "sample-u2",
+                sellerName: "Valeria Torres",
+                sellerGrade: "4° Sem • Matemáticas",
+                rating: 5.0,
+                deals: 23,
+                icon: "book-open-check",
+                colorScheme: "amber",
+                createdAtMs: 1700000007000
+            },
+            {
+                id: "sample-3",
+                isSample: true,
+                title: "Asesorías Física y Química (1.5h)",
+                category: "Asesorías",
+                type: "Servicio",
+                price: 120,
+                condition: "Presencial Biblioteca CU",
+                description: "Vectores, leyes de Newton y estequiometría desde cero. Si van 2 compas queda en $90 c/u.",
+                sellerUid: "sample-u3",
+                sellerName: "Diego Hernández",
+                sellerGrade: "6° Sem • Ing. Química",
+                rating: 4.9,
+                deals: 31,
+                icon: "graduation-cap",
+                colorScheme: "emerald",
+                createdAtMs: 1700000006000
+            },
+            {
+                id: "sample-4",
+                isSample: true,
+                title: "Bata de Laboratorio Algodón (M)",
+                category: "Materiales",
+                type: "Producto",
+                price: 180,
+                condition: "Buen estado",
+                description: "Bata reglamentaria manga larga sin manchas. Ideal para prácticas en Facultad de Ciencias Químicas.",
+                sellerUid: "sample-u4",
+                sellerName: "Fernanda Ruiz",
+                sellerGrade: "3° Sem • QFB",
+                rating: 4.8,
+                deals: 7,
+                icon: "flask-conical",
+                colorScheme: "purple",
+                createdAtMs: 1700000005000
+            },
+            {
+                id: "sample-5",
+                isSample: true,
+                title: "Juego Geometría y Compás Precisión",
+                category: "Materiales",
+                type: "Producto",
+                price: 240,
+                condition: "Como nuevo",
+                description: "Estuche rígido con compás metálico micrométrico y escalímetro. Entrega en Facultad de Arquitectura.",
+                sellerUid: "sample-u5",
+                sellerName: "Mateo Silva",
+                sellerGrade: "4° Sem • Arquitectura",
+                rating: 4.7,
+                deals: 9,
+                icon: "compass",
+                colorScheme: "blue",
+                createdAtMs: 1700000004000
+            },
+            {
+                id: "sample-6",
+                isSample: true,
+                title: "Impresión y Engargolado Express",
+                category: "Impresiones",
+                type: "Servicio",
+                price: 45,
+                condition: "Entrega Explanada CU",
+                description: "Manda tu PDF por la noche y recíbelo impreso y engargolado antes de tu primera clase.",
+                sellerUid: "sample-u6",
+                sellerName: "Luis Ángel Pérez",
+                sellerGrade: "2° Sem • Administración",
+                rating: 4.9,
+                deals: 27,
+                icon: "printer",
+                colorScheme: "amber",
+                createdAtMs: 1700000003000
+            }
+        ];
+
+        // App State
+        let firestoreListings = [];
+        let currentBuapUser = null; // Real BUAP user (non-anonymous)
+        let currentBuapProfile = null;
+        let currentCategory = 'all';
+        let currentType = 'all';
+        let selectedListing = null;
+        let unsubscribeMessages = null;
+        const localSampleChats = {};
+
+        const colorStyles = {
+            blue: { bg: "bg-gradient-to-br from-blue-50 to-academic-100", iconText: "text-academic-600", avatar: "bg-academic-600" },
+            amber: { bg: "bg-gradient-to-br from-amber-50 to-orange-100", iconText: "text-amber-600", avatar: "bg-amber-500" },
+            emerald: { bg: "bg-gradient-to-br from-emerald-50 to-teal-100", iconText: "text-emerald-600", avatar: "bg-emerald-600" },
+            purple: { bg: "bg-gradient-to-br from-indigo-50 to-purple-100", iconText: "text-indigo-600", avatar: "bg-indigo-600" }
+        };
+
+        // BUAP Institutional Email Validator
+        function isValidBuapEmail(email) {
+            return /^[a-z0-9._-]+@(alm\.buap\.mx|correo\.buap\.mx)$/i.test(email.trim());
+        }
+
+        function getInitials(name) {
+            const parts = (name || 'LB').trim().split(/\s+/);
+            return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'LB';
+        }
+
+        function translateAuthError(code) {
+            switch (code) {
+                case 'auth/email-already-in-use':
+                    return 'Este correo BUAP ya está registrado. Inicia sesión o recupera tu clave.';
+                case 'auth/invalid-email':
+                    return 'El formato del correo institucional no es válido.';
+                case 'auth/weak-password':
+                    return 'La contraseña debe tener al menos 6 caracteres.';
+                case 'auth/invalid-credential':
+                case 'auth/wrong-password':
+                case 'auth/user-not-found':
+                    return 'Correo institucional o contraseña incorrectos.';
+                case 'auth/too-many-requests':
+                    return 'Demasiados intentos. Espera unos minutos e intenta de nuevo.';
+                case 'auth/network-request-failed':
+                    return 'Sin conexión a internet. Verifica tu red.';
+                default:
+                    return 'No se pudo completar la operación (' + (code || 'error') + ').';
+            }
+        }
+
+        // =====================================================================
+        // FIREBASE AUTH BOOTSTRAP & REAL-TIME LISTENER
+        // =====================================================================
+        async function initFirebaseSession() {
+            if (!auth || isPlaceholderConfig) {
+                document.getElementById('firestoreSyncBadge').innerHTML = `
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                    Modo Demo Local
+                `;
+                applyFilters();
+                return;
+            }
+
+            try {
+                // Ensure read access if environment provides custom token or anonymous fallback
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else if (!auth.currentUser) {
+                    await signInAnonymously(auth);
+                }
+            } catch (e) {
+                console.warn("Auth bootstrap notice:", e.message);
+            }
+
+            onAuthStateChanged(auth, async (user) => {
+                // Treat anonymous session as guest so BUAP registration/login remains accessible
+                if (user && !user.isAnonymous && user.email) {
+                    currentBuapUser = user;
+                    try {
+                        const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'usuarios', user.uid));
+                        currentBuapProfile = snap.exists() ? snap.data() : {
+                            nombre: user.email.split('@')[0],
+                            correo: user.email,
+                            grado: 'Estudiante BUAP'
+                        };
+                    } catch (err) {
+                        currentBuapProfile = {
+                            nombre: user.email.split('@')[0],
+                            correo: user.email,
+                            grado: 'Estudiante BUAP'
+                        };
+                    }
+                } else {
+                    currentBuapUser = null;
+                    currentBuapProfile = null;
+                }
+
+                updateAuthUI();
+                startListingsListener(user);
+            });
+        }
+
+        function startListingsListener(authUser) {
+            if (!db || isPlaceholderConfig || !authUser) {
+                applyFilters();
+                return;
+            }
+
+            onSnapshot(
+                getListingsCol(),
+                (snapshot) => {
+                    firestoreListings = snapshot.docs.map(docSnap => {
+                        const d = docSnap.data();
+                        return {
+                            id: docSnap.id,
+                            isSample: false,
+                            title: d.title || 'Anuncio escolar',
+                            category: d.category || 'Libros',
+                            type: d.type || 'Producto',
+                            price: Number(d.price) || 0,
+                            condition: d.condition || 'Buen estado',
+                            description: d.description || '',
+                            sellerUid: d.sellerUid || '',
+                            sellerName: d.sellerName || 'Estudiante BUAP',
+                            sellerGrade: d.sellerGrade || 'Comunidad BUAP',
+                            rating: Number(d.rating) || 5.0,
+                            deals: Number(d.deals) || 1,
+                            icon: d.icon || 'tag',
+                            colorScheme: d.colorScheme || 'blue',
+                            createdAtMs: d.createdAt?.toMillis ? d.createdAt.toMillis() : Date.now()
+                        };
+                    });
+                    applyFilters();
+                },
+                (error) => {
+                    console.error("Error escuchando anuncios:", error);
+                    applyFilters();
+                }
+            );
+        }
+
+        // =====================================================================
+        // ACCOUNT REGISTRATION, LOGIN, VERIFICATION & LOGOUT
+        // =====================================================================
+        window.handleRegisterSubmit = async function(event) {
+            event.preventDefault();
+            const name = document.getElementById('regName').value.trim();
+            const email = document.getElementById('regEmail').value.trim().toLowerCase();
+            const password = document.getElementById('regPassword').value;
+            const grade = document.getElementById('regGrade').value.trim();
+            const btn = document.getElementById('registerSubmitBtn');
+
+            hideAuthFeedback();
+
+            if (!isValidBuapEmail(email)) {
+                showAuthFeedback('Solo se permiten correos institucionales BUAP (@alm.buap.mx o @correo.buap.mx).', 'error');
+                return;
+            }
+            if (password.length < 6) {
+                showAuthFeedback('La contraseña debe tener al menos 6 caracteres.', 'error');
+                return;
+            }
+
+            if (!auth || isPlaceholderConfig) {
+                showAuthFeedback('Configura tu firebaseConfig en el código para crear cuentas reales en Firebase.', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Creando cuenta BUAP...';
+
+            try {
+                const cred = await createUserWithEmailAndPassword(auth, email, password);
+                await sendEmailVerification(cred.user);
+
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'usuarios', cred.user.uid), {
+                    uid: cred.user.uid,
+                    nombre: name,
+                    correo: email,
+                    grado: grade,
+                    calificacion: 5.0,
+                    creadoEn: serverTimestamp()
+                });
+
+                document.getElementById('registerForm').reset();
+                showToast('Cuenta creada. Revisa tu Outlook BUAP para verificar tu correo.', 'success');
+            } catch (error) {
+                showAuthFeedback(translateAuthError(error.code), 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Registrarme y enviar verificación';
+            }
+        };
+
+        window.handleLoginSubmit = async function(event) {
+            event.preventDefault();
+            const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+            const password = document.getElementById('loginPassword').value;
+            const btn = document.getElementById('loginSubmitBtn');
+
+            hideAuthFeedback();
+
+            if (!isValidBuapEmail(email)) {
+                showAuthFeedback('Ingresa un correo institucional válido (@alm.buap.mx o @correo.buap.mx).', 'error');
+                return;
+            }
+
+            if (!auth || isPlaceholderConfig) {
+                showAuthFeedback('Configura tu firebaseConfig en el código para iniciar sesión con Firebase Auth.', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Verificando acceso...';
+
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                document.getElementById('loginForm').reset();
+                closeAuthSheet();
+                showToast('¡Bienvenido de vuelta a Chibolo Pocket!', 'success');
+            } catch (error) {
+                showAuthFeedback(translateAuthError(error.code), 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Entrar a Chibolo Pocket';
+            }
+        };
+
+        window.handleLogout = async function() {
+            if (!auth) return;
+            try {
+                await signOut(auth);
+                if (!isPlaceholderConfig) {
+                    await signInAnonymously(auth);
+                }
+                closeAuthSheet();
+                showToast('Sesión cerrada correctamente.', 'info');
+            } catch (error) {
+                showToast('Error al cerrar sesión.', 'error');
+            }
+        };
+
+        window.recheckEmailVerification = async function() {
+            if (!auth?.currentUser || auth.currentUser.isAnonymous) return;
+            try {
+                await auth.currentUser.reload();
+                currentBuapUser = auth.currentUser;
+                updateAuthUI();
+                if (currentBuapUser.emailVerified) {
+                    showToast('¡Correo BUAP verificado exitosamente!', 'success');
+                } else {
+                    showToast('Aún aparece sin verificar. Abre el enlace en tu Outlook BUAP.', 'info');
+                }
+            } catch (error) {
+                showToast('No se pudo comprobar el estado ahora.', 'error');
+            }
+        };
+
+        window.resendVerificationEmail = async function() {
+            if (!auth?.currentUser || auth.currentUser.isAnonymous) return;
+            try {
+                await sendEmailVerification(auth.currentUser);
+                showToast('Enlace de verificación reenviado a ' + auth.currentUser.email, 'success');
+            } catch (error) {
+                showToast(translateAuthError(error.code), 'error');
+            }
+        };
+
+        function updateAuthUI() {
+            const headerLabel = document.getElementById('headerAccountLabel');
+            const headerDot = document.getElementById('headerStatusDot');
+            const unverifiedBanner = document.getElementById('unverifiedBanner');
+            const loggedInCard = document.getElementById('loggedInProfileCard');
+            const authForms = document.getElementById('authFormsContainer');
+
+            if (currentBuapUser) {
+                const displayName = currentBuapProfile?.nombre || currentBuapUser.email.split('@')[0];
+                const firstName = displayName.split(' ')[0];
+                headerLabel.textContent = firstName;
+                headerDot.className = currentBuapUser.emailVerified
+                    ? 'w-2 h-2 rounded-full bg-emerald-400'
+                    : 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+
+                loggedInCard.classList.remove('hidden');
+                authForms.classList.add('hidden');
+
+                document.getElementById('profileAvatar').textContent = getInitials(displayName);
+                document.getElementById('profileName').textContent = displayName;
+                document.getElementById('profileGrade').textContent = currentBuapProfile?.grado || 'Comunidad BUAP';
+                document.getElementById('profileEmail').textContent = currentBuapUser.email;
+
+                const statusEl = document.getElementById('profileVerificationStatus');
+                if (currentBuapUser.emailVerified) {
+                    unverifiedBanner.classList.add('hidden');
+                    statusEl.className = 'font-bold text-emerald-700 flex items-center gap-1.5';
+                    statusEl.innerHTML = `<i data-lucide="badge-check" class="w-4 h-4"></i> Correo BUAP verificado`;
+                } else {
+                    unverifiedBanner.classList.remove('hidden');
+                    document.getElementById('unverifiedEmailText').textContent = currentBuapUser.email;
+                    statusEl.className = 'font-bold text-amber-700 flex items-center gap-1.5';
+                    statusEl.innerHTML = `<i data-lucide="clock" class="w-4 h-4"></i> Sin verificar en Outlook`;
+                }
+            } else {
+                headerLabel.textContent = 'Cuenta BUAP';
+                headerDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                unverifiedBanner.classList.add('hidden');
+                loggedInCard.classList.add('hidden');
+                authForms.classList.remove('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        function showAuthFeedback(message, type = 'error') {
+            const box = document.getElementById('authFeedbackBox');
+            box.textContent = message;
+            box.className = type === 'error'
+                ? 'p-3 rounded-2xl text-xs font-medium bg-rose-50 text-rose-800 border border-rose-200'
+                : 'p-3 rounded-2xl text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
+            box.classList.remove('hidden');
+        }
+
+        function hideAuthFeedback() {
+            document.getElementById('authFeedbackBox').classList.add('hidden');
+        }
+
+        // =====================================================================
+        // CATALOG FILTERING & RENDERING (MOBILE 2-COLUMN CARDS)
+        // =====================================================================
+        window.applyFilters = function() {
+            const queryInput = document.getElementById('searchInput');
+            const searchQuery = queryInput.value.toLowerCase().trim();
+            const sortBy = document.getElementById('sortSelect').value;
+            const clearBtn = document.getElementById('clearSearchBtn');
+
+            if (searchQuery) clearBtn.classList.remove('hidden');
+            else clearBtn.classList.add('hidden');
+
+            const combined = [...firestoreListings, ...sampleListings];
+
+            let filtered = combined.filter(item => {
+                const matchesSearch = !searchQuery ||
+                    item.title.toLowerCase().includes(searchQuery) ||
+                    item.description.toLowerCase().includes(searchQuery) ||
+                    item.category.toLowerCase().includes(searchQuery) ||
+                    item.sellerName.toLowerCase().includes(searchQuery);
+
+                const matchesCategory = currentCategory === 'all' || item.category === currentCategory;
+                const matchesType = currentType === 'all' || item.type === currentType;
+                return matchesSearch && matchesCategory && matchesType;
+            });
+
+            if (sortBy === 'price-asc') {
+                filtered.sort((a, b) => a.price - b.price);
+            } else if (sortBy === 'price-desc') {
+                filtered.sort((a, b) => b.price - a.price);
+            } else if (sortBy === 'rating') {
+                filtered.sort((a, b) => b.rating - a.rating);
+            } else {
+                filtered.sort((a, b) => b.createdAtMs - a.createdAtMs);
+            }
+
+            renderListings(filtered);
+        };
+
+        function renderListings(items) {
+            const grid = document.getElementById('listingsGrid');
+            const emptyState = document.getElementById('emptyState');
+            const resultsCount = document.getElementById('resultsCount');
+
+            resultsCount.innerHTML = `Mostrando <strong class="text-slate-800">${items.length}</strong> ${items.length === 1 ? 'anuncio' : 'anuncios'}`;
+
+            if (items.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            grid.innerHTML = items.map(item => {
+                const style = colorStyles[item.colorScheme] || colorStyles.blue;
+                const isService = item.type === 'Servicio';
+                const badgeClasses = isService
+                    ? 'bg-amber-100 text-amber-900 border-amber-200'
+                    : 'bg-academic-100 text-academic-800 border-academic-200';
+
+                return `
+                    <article onclick="openDetailSheet('${item.id}')" class="bg-white rounded-2xl border border-slate-200/90 shadow-xs active:scale-[0.98] transition-transform flex flex-col overflow-hidden cursor-pointer">
+                        <!-- Thumbnail -->
+                        <div class="relative h-28 ${style.bg} flex items-center justify-center p-3">
+                            <div class="w-12 h-12 rounded-2xl bg-white shadow-xs flex items-center justify-center ${style.iconText}">
+                                <i data-lucide="${item.icon}" class="w-6 h-6 stroke-[2]"></i>
+                            </div>
+                            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wide border ${badgeClasses}">
+                                ${item.type}
+                            </span>
+                            <div class="absolute bottom-2 right-2 bg-slate-900/90 text-white font-display font-extrabold text-xs px-2 py-0.5 rounded-lg">
+                                $${item.price}
+                            </div>
+                        </div>
+
+                        <!-- Card Body -->
+                        <div class="p-3 flex-1 flex flex-col">
+                            <span class="text-[10px] font-bold text-academic-600 truncate mb-0.5">${item.category}</span>
+                            <h3 class="font-display font-bold text-xs text-slate-900 line-clamp-2 leading-snug mb-1.5">
+                                ${item.title}
+                            </h3>
+                            <span class="inline-block self-start text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded mb-2.5 truncate max-w-full">
+                                ${item.condition}
+                            </span>
+
+                            <!-- Seller Footer -->
+                            <div class="mt-auto pt-2 border-t border-slate-100 flex items-center justify-between gap-1">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <div class="w-5 h-5 rounded-full ${style.avatar} text-white font-bold text-[9px] flex items-center justify-center shrink-0">
+                                        ${getInitials(item.sellerName)}
+                                    </div>
+                                    <span class="text-[10px] font-semibold text-slate-700 truncate">${item.sellerName.split(' ')[0]}</span>
+                                </div>
+                                <div class="flex items-center gap-0.5 text-[10px] font-bold text-slate-700 shrink-0">
+                                    <i data-lucide="star" class="w-3 h-3 fill-amber-400 text-amber-400"></i>
+                                    <span>${item.rating.toFixed(1)}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // =====================================================================
+        // PUBLISH NEW LISTING TO CLOUD FIRESTORE
+        // =====================================================================
+        window.openPublishSheet = function() {
+            const notice = document.getElementById('publishAuthNotice');
+            if (!currentBuapUser) {
+                notice.innerHTML = `<strong>Inicia sesión con tu correo BUAP</strong> para publicar anuncios reales en la nube.`;
+                notice.classList.remove('hidden');
+            } else if (!currentBuapUser.emailVerified) {
+                notice.innerHTML = `<strong>Correo sin verificar:</strong> puedes publicar en modo prueba, pero recuerda confirmar tu enlace en Outlook BUAP.`;
+                notice.classList.remove('hidden');
+            } else {
+                notice.classList.add('hidden');
+            }
+
+            const sheet = document.getElementById('publishSheet');
+            sheet.classList.remove('hidden');
+            sheet.classList.add('flex');
+            lucide.createIcons();
+        };
+
+        window.closePublishSheet = function() {
+            const sheet = document.getElementById('publishSheet');
+            sheet.classList.add('hidden');
+            sheet.classList.remove('flex');
+        };
+
+        window.toggleConditionField = function() {
+            const selectedType = document.querySelector('input[name="itemType"]:checked').value;
+            const label = document.getElementById('pubConditionLabel');
+            const select = document.getElementById('pubCondition');
+
+            if (selectedType === 'Servicio') {
+                label.textContent = 'Modalidad del servicio *';
+                select.innerHTML = `
+                    <option value="Presencial Biblioteca CU">Presencial Biblioteca CU</option>
+                    <option value="En línea (Teams / Meet)">En línea (Teams / Meet)</option>
+                    <option value="Entrega digital 24h">Entrega digital 24h</option>
+                    <option value="En Facultad a convenir">En Facultad a convenir</option>
+                `;
+            } else {
+                label.textContent = 'Estado del artículo *';
+                select.innerHTML = `
+                    <option value="Como nuevo">Como nuevo</option>
+                    <option value="Buen estado">Buen estado</option>
+                    <option value="Nuevo cerrado">Nuevo cerrado</option>
+                    <option value="Con detalles de uso">Con detalles de uso</option>
+                `;
+            }
+        };
+
+        window.handlePublishSubmit = async function(event) {
+            event.preventDefault();
+
+            if (!currentBuapUser) {
+                closePublishSheet();
+                openAuthSheet('login');
+                showToast('Inicia sesión con tu correo @alm.buap.mx para publicar.', 'info');
+                return;
+            }
+
+            const type = document.querySelector('input[name="itemType"]:checked').value;
+            const title = document.getElementById('pubTitle').value.trim();
+            const category = document.getElementById('pubCategory').value;
+            const price = Number(document.getElementById('pubPrice').value);
+            const condition = document.getElementById('pubCondition').value;
+            const description = document.getElementById('pubDescription').value.trim();
+            const btn = document.getElementById('publishSubmitBtn');
+
+            const categoryIcons = {
+                "Libros": "book-open",
+                "Asesorías": "graduation-cap",
+                "Materiales": "compass",
+                "Tecnología": "calculator",
+                "Impresiones": "printer"
+            };
+            const colors = ["blue", "amber", "emerald", "purple"];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+
+            const payload = {
+                title,
+                category,
+                type,
+                price,
+                condition,
+                description,
+                sellerUid: currentBuapUser.uid,
+                sellerName: currentBuapProfile?.nombre || currentBuapUser.email.split('@')[0],
+                sellerGrade: currentBuapProfile?.grado || 'Estudiante BUAP',
+                sellerEmail: currentBuapUser.email,
+                rating: 5.0,
+                deals: 1,
+                icon: categoryIcons[category] || 'tag',
+                colorScheme: randomColor,
+                createdAt: serverTimestamp()
+            };
+
+            btn.disabled = true;
+            btn.textContent = 'Publicando...';
+
+            try {
+                if (db && !isPlaceholderConfig) {
+                    await addDoc(getListingsCol(), payload);
+                } else {
+                    firestoreListings.unshift({
+                        ...payload,
+                        id: 'local-' + Date.now(),
+                        isSample: false,
+                        createdAtMs: Date.now()
+                    });
+                    applyFilters();
+                }
+
+                document.getElementById('publishForm').reset();
+                toggleConditionField();
+                closePublishSheet();
+                switchMainTab('explore');
+                showToast(`¡"${title}" publicado en Chibolo Pocket!`, 'success');
+            } catch (error) {
+                showToast('No se pudo guardar el anuncio: ' + error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i><span>Publicar en la nube</span>`;
+                lucide.createIcons();
+            }
+        };
+
+        // =====================================================================
+        // DETAIL SHEET & REAL-TIME FIRESTORE CHAT
+        // =====================================================================
+        window.openDetailSheet = function(id) {
+            const all = [...firestoreListings, ...sampleListings];
+            const item = all.find(l => String(l.id) === String(id));
+            if (!item) return;
+            selectedListing = item;
+
+            const style = colorStyles[item.colorScheme] || colorStyles.blue;
+            const isService = item.type === 'Servicio';
+
+            document.getElementById('detailBanner').className = `relative h-36 ${style.bg} flex items-center justify-center p-4`;
+            const iconWrap = document.getElementById('detailIconWrapper');
+            iconWrap.className = `w-16 h-16 rounded-2xl bg-white shadow-md flex items-center justify-center ${style.iconText}`;
+            iconWrap.innerHTML = `<i data-lucide="${item.icon}" class="w-8 h-8 stroke-[2]"></i>`;
+
+            const typeBadge = document.getElementById('detailTypeBadge');
+            typeBadge.textContent = item.type;
+            typeBadge.className = `absolute bottom-3 left-4 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide shadow-xs ${
+                isService ? 'bg-amber-400 text-slate-950' : 'bg-academic-600 text-white'
+            }`;
+
+            document.getElementById('detailCategory').textContent = item.category;
+            document.getElementById('detailTitle').textContent = item.title;
+            document.getElementById('detailPrice').textContent = `$${item.price}`;
+            document.getElementById('detailCondition').textContent = item.condition;
+            document.getElementById('detailDescription').textContent = item.description;
+
+            const avatar = document.getElementById('detailSellerAvatar');
+            avatar.textContent = getInitials(item.sellerName);
+            avatar.className = `w-10 h-10 rounded-full ${style.avatar} text-white font-display font-bold text-sm flex items-center justify-center shrink-0`;
+
+            document.getElementById('detailSellerName').textContent = item.sellerName;
+            document.getElementById('detailSellerGrade').textContent = item.sellerGrade;
+            document.getElementById('detailSellerRating').textContent = item.rating.toFixed(1);
+            document.getElementById('detailSellerSales').textContent = `${item.deals} tratos BUAP`;
+
+            subscribeToListingChat(item);
+
+            const sheet = document.getElementById('detailSheet');
+            sheet.classList.remove('hidden');
+            sheet.classList.add('flex');
+            lucide.createIcons();
+        };
+
+        window.closeDetailSheet = function() {
+            if (unsubscribeMessages) {
+                unsubscribeMessages();
+                unsubscribeMessages = null;
+            }
+            const sheet = document.getElementById('detailSheet');
+            sheet.classList.add('hidden');
+            sheet.classList.remove('flex');
+            selectedListing = null;
+        };
+
+        function subscribeToListingChat(item) {
+            if (unsubscribeMessages) {
+                unsubscribeMessages();
+                unsubscribeMessages = null;
+            }
+
+            const chatList = document.getElementById('chatMessagesList');
+            const badge = document.getElementById('chatModeBadge');
+
+            if (item.isSample || !db || isPlaceholderConfig || !auth?.currentUser) {
+                badge.textContent = 'Chat vista previa';
+                renderChatMessages(localSampleChats[item.id] || []);
+                return;
+            }
+
+            badge.textContent = 'Firestore en vivo';
+            unsubscribeMessages = onSnapshot(
+                getMessagesCol(item.id),
+                (snap) => {
+                    const msgs = snap.docs
+                        .map(d => ({ id: d.id, ...d.data() }))
+                        .sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+                    renderChatMessages(msgs);
+                },
+                (err) => {
+                    console.warn("Chat listener fallback:", err.message);
+                    renderChatMessages([]);
+                }
+            );
+        }
+
+        function renderChatMessages(messages) {
+            const chatList = document.getElementById('chatMessagesList');
+            if (!messages.length) {
+                chatList.innerHTML = `<p class="text-slate-400 text-center py-2">Aún no hay mensajes. ¡Escribe al vendedor!</p>`;
+                return;
+            }
+
+            chatList.innerHTML = messages.map(m => {
+                const isMine = currentBuapUser && m.senderUid === currentBuapUser.uid;
+                return `
+                    <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
+                        <span class="text-[10px] font-semibold text-slate-500 mb-0.5">${m.senderName || 'Estudiante'}</span>
+                        <div class="px-3 py-1.5 rounded-2xl max-w-[85%] ${isMine ? 'bg-academic-600 text-white rounded-br-xs' : 'bg-white border border-slate-200 text-slate-800 rounded-bl-xs'}">
+                            ${m.text}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            chatList.scrollTop = chatList.scrollHeight;
+        }
+
+        window.fillQuickMessage = function(text) {
+            const input = document.getElementById('messageInput');
+            input.value = text;
+            input.focus();
+        };
+
+        window.handleSendMessage = async function(event) {
+            event.preventDefault();
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            if (!text || !selectedListing) return;
+
+            if (!currentBuapUser) {
+                showToast('Inicia sesión con tu correo BUAP para enviar mensajes.', 'info');
+                openAuthSheet('login');
+                return;
+            }
+
+            const senderName = currentBuapProfile?.nombre || currentBuapUser.email.split('@')[0];
+            input.value = '';
+
+            if (selectedListing.isSample || !db || isPlaceholderConfig) {
+                if (!localSampleChats[selectedListing.id]) localSampleChats[selectedListing.id] = [];
+                localSampleChats[selectedListing.id].push({
+                    senderUid: currentBuapUser.uid,
+                    senderName,
+                    text,
+                    createdAtMs: Date.now()
+                });
+                renderChatMessages(localSampleChats[selectedListing.id]);
+                showToast('Mensaje enviado a ' + selectedListing.sellerName, 'success');
+                return;
+            }
+
+            try {
+                await addDoc(getMessagesCol(selectedListing.id), {
+                    senderUid: currentBuapUser.uid,
+                    senderName,
+                    text,
+                    createdAtMs: Date.now(),
+                    createdAt: serverTimestamp()
+                });
+            } catch (error) {
+                showToast('Error al enviar mensaje: ' + error.message, 'error');
+            }
+        };
+
+        // =====================================================================
+        // NAVIGATION, CHIPS & SHEETS HELPERS
+        // =====================================================================
+        window.switchMainTab = function(tabName) {
+            const exploreView = document.getElementById('view-explore');
+            const securityView = document.getElementById('view-security');
+            const navExplore = document.getElementById('nav-explore');
+            const navSecurity = document.getElementById('nav-security');
+
+            if (tabName === 'security') {
+                exploreView.classList.add('hidden');
+                securityView.classList.remove('hidden');
+                navSecurity.classList.add('text-academic-700', 'font-bold');
+                navSecurity.classList.remove('text-slate-500', 'font-medium');
+                navExplore.classList.remove('text-academic-700', 'font-bold');
+                navExplore.classList.add('text-slate-500', 'font-medium');
+            } else {
+                securityView.classList.add('hidden');
+                exploreView.classList.remove('hidden');
+                navExplore.classList.add('text-academic-700', 'font-bold');
+                navExplore.classList.remove('text-slate-500', 'font-medium');
+                navSecurity.classList.remove('text-academic-700', 'font-bold');
+                navSecurity.classList.add('text-slate-500', 'font-medium');
+            }
+            lucide.createIcons();
+        };
+
+        window.selectCategoryChip = function(category) {
+            currentCategory = (currentCategory === category && category !== 'all') ? 'all' : category;
+            document.querySelectorAll('.cat-chip').forEach(btn => {
+                const chipCat = btn.getAttribute('data-chip');
+                if (chipCat === currentCategory) {
+                    btn.className = 'cat-chip shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-academic-600 text-white shadow-sm transition-all cursor-pointer';
+                } else {
+                    btn.className = 'cat-chip shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all cursor-pointer';
+                }
+            });
+            applyFilters();
+        };
+
+        window.setTypeFilter = function(type) {
+            currentType = type;
+            document.querySelectorAll('.seg-btn').forEach(btn => {
+                btn.className = 'seg-btn px-2.5 py-1 rounded-lg text-slate-600 cursor-pointer';
+            });
+            const active = document.getElementById('seg-' + type);
+            if (active) active.className = 'seg-btn px-2.5 py-1 rounded-lg bg-white text-academic-800 shadow-sm cursor-pointer';
+            applyFilters();
+        };
+
+        window.clearSearch = function() {
+            document.getElementById('searchInput').value = '';
+            applyFilters();
+        };
+
+        window.resetFilters = function() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('sortSelect').value = 'recent';
+            selectCategoryChip('all');
+            setTypeFilter('all');
+            switchMainTab('explore');
+        };
+
+        window.openAuthSheet = function(defaultTab = 'login') {
+            switchAuthTab(defaultTab);
+            hideAuthFeedback();
+            const sheet = document.getElementById('authSheet');
+            sheet.classList.remove('hidden');
+            sheet.classList.add('flex');
+            lucide.createIcons();
+        };
+
+        window.closeAuthSheet = function() {
+            const sheet = document.getElementById('authSheet');
+            sheet.classList.add('hidden');
+            sheet.classList.remove('flex');
+        };
+
+        window.switchAuthTab = function(tab) {
+            const loginBtn = document.getElementById('tabLoginBtn');
+            const regBtn = document.getElementById('tabRegisterBtn');
+            const loginForm = document.getElementById('loginForm');
+            const regForm = document.getElementById('registerForm');
+            hideAuthFeedback();
+
+            if (tab === 'register') {
+                regBtn.className = 'py-2 rounded-xl text-xs font-bold bg-white text-academic-800 shadow-sm cursor-pointer';
+                loginBtn.className = 'py-2 rounded-xl text-xs font-bold text-slate-600 cursor-pointer';
+                regForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+            } else {
+                loginBtn.className = 'py-2 rounded-xl text-xs font-bold bg-white text-academic-800 shadow-sm cursor-pointer';
+                regBtn.className = 'py-2 rounded-xl text-xs font-bold text-slate-600 cursor-pointer';
+                loginForm.classList.remove('hidden');
+                regForm.classList.add('hidden');
+            }
+        };
+
+        window.copyFirestoreRules = function() {
+            const rulesText = document.getElementById('firestoreRulesCode').textContent;
+            const textarea = document.createElement('textarea');
+            textarea.value = rulesText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('Reglas de Firestore copiadas al portapapeles.', 'success');
+        };
+
+        window.showToast = function(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-slate-900 border-emerald-500/50' : type === 'error' ? 'bg-rose-950 border-rose-500/50' : 'bg-academic-900 border-blue-400/50';
+            const iconName = type === 'success' ? 'check-circle-2' : type === 'error' ? 'alert-circle' : 'info';
+            const iconColor = type === 'success' ? 'text-emerald-400' : type === 'error' ? 'text-rose-400' : 'text-amber-300';
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 ${bgClass} text-white px-4 py-3 rounded-2xl shadow-xl border text-xs font-medium w-full transition-all duration-300 -translate-y-3 opacity-0`;
+            toast.innerHTML = `
+                <i data-lucide="${iconName}" class="w-4 h-4 ${iconColor} shrink-0"></i>
+                <span class="leading-snug">${message}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => toast.classList.remove('-translate-y-3', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('-translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        };
+
+        // Close bottom sheets on backdrop click
+        window.addEventListener('click', (e) => {
+            if (e.target === document.getElementById('authSheet')) closeAuthSheet();
+            if (e.target === document.getElementById('publishSheet')) closePublishSheet();
+            if (e.target === document.getElementById('detailSheet')) closeDetailSheet();
+        });
+
+        // Start App
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initFirebaseSession();
+        });
+    </script>
+</body>
+</html>
